@@ -1,0 +1,7 @@
+# Keep health data out of this public folder
+*.zip
+*.xml
+*.gpx
+*.csv
+dialed-*.json
+HealthAutoExport*
