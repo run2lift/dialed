@@ -164,12 +164,35 @@ function rankDay(H,k,m){
   if(!m.top&&N>=60&&r<=5&&e===0)return{r,good,w:(good?75:65)-r,t:`${ord(r)} ${low(w)} ${m.n} ever`,s:`${val}, out of ${N} ${m.of}.${tail}`};
   if(!m.top&&mon.length>=20){const[q,z]=one(mon,good);if(q===1&&z===0)return{r:0,good,w:good?50:45,t:`${w} ${m.n} in 30 days`,s:`${val}.${tail}`}}}
  return null}
+/* The share of `old` at or better than v once v joins them, in %. Ties count against v, so a value you hit all the time never looks special. */
+const ownShare=(old,v,up)=>100*(1+old.filter(x=>up?x>=v:x<=v).length)/(old.length+1),pc=p=>`top ${Math.max(1,Math.round(p))}%`;
+/* Milestones against men in their 20s: the top half, then the top 5% (10% for the half marathon, the best published figure). Shown on reaching a level, not every day spent in it. HRV is left out because its published values were not measured during sleep. */
+function peerTiers(key,v,was){const t=NORMS[key],g=t.find(q=>q[1]===5)||t[0],m=t.find(q=>q[1]===50),up=t[0][0]>t[1][0];for(const[c,p]of[g,m]){const hit=x=>up?x>=c:x<=c;if(hit(v))return was.some(hit)?null:{p,top:p<50,s:topShare(t,v)}}return null}
+function peers(d,H,runs,cl){
+ const o=[],k0=addDay(d.d,-90),add=(n,x,val,who,run)=>x&&o.push({r:0,good:true,w:x.top?96:81,run,t:`${n} in the top ${x.p}% for your age and gender`,s:`${val}, ${x.s.e>0?`top ${Math.round(x.s.p)}% or better`:'about '+pc(x.s.p)} of ${who}.`});
+ const v=H[d.d]?.[4];if(v!=null){const a=Object.keys(H).filter(k=>k<d.d&&H[k][4]!=null);if(a.length>=5)add('VO2 max',peerTiers('vo2',v,a.filter(k=>k>=k0).map(k=>H[k][4])),v.toFixed(1),'men in their 20s')}
+ if(H[d.d]?.[1]!=null){const av=e=>{const a=[];for(let j=0;j<30;j++){const x=H[addDay(e,-j)]?.[1];if(x!=null)a.push(x)}return a.length>=15?mean(a):null},was=[];for(let j=1;j<=90;j++){const x=av(addDay(d.d,-j));if(x!=null)was.push(x)}const n=av(d.d);if(n!=null&&was.length>=15)add('Resting heart rate',peerTiers('rhr',n,was),`${Math.round(n)} bpm on average over 30 days`,'men in their 20s, whose pulse was taken sitting, so this flatters you a bit')}
+ const m0=addDay(d.d,-30);for(const[n,k,key,who]of[['Half marathon','Half marathon','half','US race finishers in their 20s'],['5K','5K','k5','US 5K finishers aged 23 to 29'],['1 mile','1 mile','mile','men in their 20s who enter mile races']]){
+  const a=runs.filter(r=>r.be?.[k]&&r.d>=m0&&r.d<=d.d),b=a.filter(r=>r.d===d.d).sort((x,y)=>x.be[k]-y.be[k])[0];if(b)add(n,peerTiers(key,b.be[k],a.filter(r=>r.d<d.d).map(r=>r.be[k])),cl(b.be[k]),who,runs.indexOf(b))}
+ return o}
+const ownSay=a=>a.length>1?`Against your past year: ${a.map(([n,v,p])=>`${low(n).replace(/^(hRV|vO2)/,x=>x==='hRV'?'HRV':'VO2')} ${v} (${pc(p)})`).join(', ')}.`:`${a[0][1]}, ${pc(a[0][2])} of your past year.`;
+/* Your own top 10% over the past year, in one line for the day and one for each run, leaving out anything that already has its own highlight */
+const OWN=['Overnight HRV','Resting heart rate','Time asleep','Steps','VO2 max','Sleep score','Flights of stairs'];
+function ownTop(days,i,H,skip){
+ const d=days[i],k0=addDay(d.d,-365),a=[];for(const m of METRICS){const v=H[d.d]?.[m.i];if(v==null||skip.has(m.i))continue;const old=[];for(const k in H)if(k>=k0&&k<d.d&&H[k][m.i]!=null)old.push(H[k][m.i]);const p=ownShare(old,v,m.hi);if(old.length>=29&&p<=10)a.push([OWN[m.i],m.f(v),p])}
+ if(d.rec!=null&&!skip.has('rec')){const old=days.slice(Math.max(0,i-365),i).map(x=>x.rec).filter(x=>x!=null),p=ownShare(old,d.rec,1);if(old.length>=29&&p<=10)a.push(['Recovery',d.rec+'%',p])}
+ return a.length?[{r:0,good:true,w:48,t:a.length>1?`${a.length} readings in your own top 10%`:`${a[0][0]} in your own top 10%`,s:ownSay(a)}]:[]}
+function ownRun(r,runs,cl,dist,long){
+ const k0=addDay(r.d,-365),old=runs.filter(x=>x.a<r.a&&x.d>=k0),done=new Set([...(r.aw||[]),...(r.yr||[])].map(x=>x[0])),a=[];for(const[k]of EFF){const v=r.be?.[k],z=old.filter(x=>x.be?.[k]).map(x=>x.be[k]);if(!v||done.has(k)||z.length<19)continue;const p=ownShare(z,v,0);if(p<=10)a.push([k,cl(v),p])}
+ if(!long&&old.length>=19){const p=ownShare(old.map(x=>x.km),r.km,1);if(p<=10)a.push(['Distance',dist(r.km),p])}
+ return a.length?[{r:0,good:true,w:53,run:runs.indexOf(r),t:a.length>1?'Run in your own top 10%':`${a[0][0]} in your own top 10%`,s:ownSay(a)}]:[]}
 function highlights(days,i,runs,H,set,cl,dist,wkGoal){
- const d=days[i],o=[];if(!d)return o;for(const m of METRICS){const x=rankDay(H,d.d,m);if(x)o.push(x)}
+ const d=days[i],o=[];if(!d)return o;const skip=new Set;for(const m of METRICS){const x=rankDay(H,d.d,m);if(x){o.push(x);if(x.good)skip.add(m.i)}}o.push(...peers(d,H,runs,cl));
  if(d.bc?.lv&&(d.bc.lv===2||d.bc.run===1))o.push({r:0,good:false,w:d.bc.lv===2?97:66,t:d.bc.lv===2?'Your body signals are clearly off':'Your body signals are slightly off',s:d.bc.S.filter(x=>x.l).map(x=>`${x.n} ${x.v}`).join(', ')+'. See Body check on Home.'});
  const past=days.slice(0,i),win=(get,t,f,min)=>{const v=get(d),a=past.map(get).filter(x=>x!=null);if(v!=null&&a.length>=min&&v>Math.max(...a))o.push({r:1,good:true,w:60,t,s:f(v)})};
  const ago=past.length>=330?'the past year':`the past ${Math.max(1,Math.round(past.length/30))} month${past.length>=45?'s':''}`;if(past.length>=28){win(x=>x.rec,'Best recovery in '+ago,v=>v+'%',28);win(x=>x.load,'Hardest day in '+ago,()=>`${effx(d.ex)} your normal day. Plan something easier next.`,28);
   win(x=>{const g=x.w.filter(w=>kind(w.t)==='Gym').map(w=>w.load);return g.length?Math.max(...g):null},'Hardest gym session in '+ago,v=>d.base?`${effx(v/d.base)} the effort of a normal day.`:'',6)}
+if(o.some(x=>/^Best recovery/.test(x.t)))skip.add('rec');o.push(...ownTop(days,i,H,skip));
  for(const r of runs.filter(r=>r.d===d.d)){const g=n=>(r.aw||[]).filter(a=>a[1]===n),p=g(1),yv=r.yr||[],yb=yv.filter(x=>x[1]===1).map(x=>x[0]),yn=yv.filter(x=>x[1]>1),Y=r.d.slice(0,4),q=[...g(2),...g(3)].filter(a=>!yb.includes(a[0])),id=runs.indexOf(r);
   if(p.length)o.push({r:1,good:true,w:98,run:id,t:p.length>1?`${p.length} new distance PRs`:`New ${p[0][0]} PR`,s:p.map(a=>`${a[0]} ${cl(r.be[a[0]])}`).join(', ')+'.'});
   if(yb.length)o.push({r:0,y:Y,good:true,w:89,run:id,t:yb.length>1?`${yb.length} distance bests of ${Y}`:`Best ${yb[0]} of ${Y}`,s:yb.map(k=>{const a=(r.aw||[]).find(x=>x[0]===k);return`${k} ${cl(r.be[k])}${a?` (${ord(a[1])} best ever)`:''}`}).join(', ')+'.'});
@@ -179,7 +202,8 @@ function highlights(days,i,runs,H,set,cl,dist,wkGoal){
   for(const x of(r.sg||[]).filter(x=>x[1]===1&&x[2]>3).slice(0,2))o.push({r:1,good:true,w:82,run:id,t:'Segment PR: '+esc(nameOf('s',x[0])),s:`${cl(x[3])}, out of ${x[2]} times.`});
   for(const[n,g,least]of CL.slice(0,2)){const v=g(r);if(v==null||v<least)continue;const old=runs.filter(x=>x.a<r.a&&g(x)!=null),top=a=>a.length>=5&&v>Math.max(...a.map(g)),s=clF(n,v)+(n==='Steepest climb'?` average grade over ${clQ()}.`:' of climbing in one run.');
    if(top(old))o.push({r:1,good:true,w:84,run:id,t:n+' ever',s})}
-  const b=runs.filter(x=>x.a<r.a);if(b.length>=5&&r.km>Math.max(...b.map(x=>x.km)))o.push({r:1,good:true,w:85,run:id,t:'Longest run ever',s:dist(r.km)+'.'});else{const c=b.filter(x=>x.d.startsWith(Y));if(c.length>=5&&r.km>Math.max(...c.map(x=>x.km)))o.push({r:0,y:Y,good:true,w:72,run:id,t:`Longest run of ${Y}`,s:dist(r.km)+'.'})}}
+  const b=runs.filter(x=>x.a<r.a);if(b.length>=5&&r.km>Math.max(...b.map(x=>x.km)))o.push({r:1,good:true,w:85,run:id,t:'Longest run ever',s:dist(r.km)+'.'});else{const c=b.filter(x=>x.d.startsWith(Y));if(c.length>=5&&r.km>Math.max(...c.map(x=>x.km)))o.push({r:0,y:Y,good:true,w:72,run:id,t:`Longest run of ${Y}`,s:dist(r.km)+'.'})}
+  o.push(...ownRun(r,runs,cl,dist,o.some(x=>x.run===id&&/^Longest run/.test(x.t))))}
  const mo=addDay(d.d,-((new Date(d.d+'T00:00Z').getUTCDay()+6)%7)),wk=(to)=>runs.filter(r=>r.d>=mo&&r.d<=to).reduce((t,r)=>t+r.km,0),ye=addDay(d.d,-1),gy=to=>days.filter(x=>x.d>=mo&&x.d<=to).flatMap(x=>x.w).filter(w=>kind(w.t)==='Gym').length;
  if(wk(d.d)>=wkGoal(0,0).aim&&wk(ye)<wkGoal(0,0).aim)o.push({r:0,good:true,w:58,t:'Weekly running goal reached',s:dist(wk(d.d))+' so far this week.'});
  {const g=wkGoal(0,wk(d.d)),h=wkGoal(1,gy(d.d));if(g.over&&!wkGoal(0,wk(ye)).over)o.push({r:0,good:false,w:59,t:'More miles than your range',s:g.s});if(h.over&&!wkGoal(1,gy(ye)).over)o.push({r:0,good:false,w:59,t:'More gym than your range',s:h.s})}
