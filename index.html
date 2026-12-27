@@ -169,9 +169,10 @@ function highlights(days,i,runs,H,set,cl,dist,wkGoal){
  const past=days.slice(0,i),win=(get,t,f,min)=>{const v=get(d),a=past.map(get).filter(x=>x!=null);if(v!=null&&a.length>=min&&v>Math.max(...a))o.push({r:1,good:true,w:60,t,s:f(v)})};
  const ago=past.length>=330?'the past year':`the past ${Math.max(1,Math.round(past.length/30))} month${past.length>=45?'s':''}`;if(past.length>=28){win(x=>x.rec,'Best recovery in '+ago,v=>v+'%',28);win(x=>x.load,'Hardest day in '+ago,()=>`${effx(d.ex)} your normal day. Plan something easier next.`,28);
   win(x=>{const g=x.w.filter(w=>kind(w.t)==='Gym').map(w=>w.load);return g.length?Math.max(...g):null},'Hardest gym session in '+ago,v=>d.base?`${effx(v/d.base)} the effort of a normal day.`:'',6)}
- for(const r of runs.filter(r=>r.d===d.d)){const g=n=>(r.aw||[]).filter(a=>a[1]===n),p=g(1),yb=r.yr||[],Y=r.d.slice(0,4),q=[...g(2),...g(3)].filter(a=>!yb.includes(a[0])),id=runs.indexOf(r);
+ for(const r of runs.filter(r=>r.d===d.d)){const g=n=>(r.aw||[]).filter(a=>a[1]===n),p=g(1),yv=r.yr||[],yb=yv.filter(x=>x[1]===1).map(x=>x[0]),yn=yv.filter(x=>x[1]>1),Y=r.d.slice(0,4),q=[...g(2),...g(3)].filter(a=>!yb.includes(a[0])),id=runs.indexOf(r);
   if(p.length)o.push({r:1,good:true,w:98,run:id,t:p.length>1?`${p.length} new distance PRs`:`New ${p[0][0]} PR`,s:p.map(a=>`${a[0]} ${cl(r.be[a[0]])}`).join(', ')+'.'});
   if(yb.length)o.push({r:0,y:Y,good:true,w:89,run:id,t:yb.length>1?`${yb.length} distance bests of ${Y}`:`Best ${yb[0]} of ${Y}`,s:yb.map(k=>{const a=(r.aw||[]).find(x=>x[0]===k);return`${k} ${cl(r.be[k])}${a?` (${ord(a[1])} best ever)`:''}`}).join(', ')+'.'});
+  if(yn.length)o.push({r:0,y:Y,good:true,w:yb.length||p.length?54:80,run:id,t:yn.length>1?`${yn.length} top-3 times of ${Y}`:`${ord(yn[0][1])} best ${yn[0][0].replace(/^[HM]/,x=>x.toLowerCase())} of ${Y}`,s:yn.map(([k,m])=>`${k} ${cl(r.be[k])}${yn.length>1?`, ${ord(m)} best of ${Y}`:''}`).join('. ')+'.'});
   if(q.length)o.push({r:Math.min(...q.map(a=>a[1])),good:true,w:55,run:id,t:'Close to your records',s:q.map(a=>`${ord(a[1])} best ${a[0]} ${cl(r.be[a[0]])}`).join(', ')+'.'});
   if(r.rt?.[1]===1&&r.rt[2]>3)o.push({r:1,good:true,w:83,run:id,t:'Fastest yet on '+esc(nameOf('r',r.rt[0])),s:`${cl(r.min*60)}, out of ${r.rt[2]} times.`});
   for(const x of(r.sg||[]).filter(x=>x[1]===1&&x[2]>3).slice(0,2))o.push({r:1,good:true,w:82,run:id,t:'Segment PR: '+esc(nameOf('s',x[0])),s:`${cl(x[3])}, out of ${x[2]} times.`});
@@ -326,8 +327,8 @@ function findRoutes(runs,geo,old=[]){
 function rankRoutes(runs,F){const R=Object.fromEntries(runs.map(r=>[r.a,r]));for(const r of runs){delete r.rt;r.sg=[]}
  F.routes.forEach((q,i)=>{const old=[];for(const a of q.a){const r=R[a],v=r.min/r.km;r.rt=[i,1+old.filter(x=>x<=v).length,old.length+1];old.push(v)}});
  F.segs.forEach((s,i)=>{const old=[];for(const[a,v]of s.hits.slice().sort((x,y)=>x[0]-y[0])){R[a]?.sg.push([i,1+old.filter(x=>x<=v).length,old.length+1,v]);old.push(v)}});return F}
-function awards(runs){const seen={};for(const r of runs){r.aw=[];r.yr=[];for(const[k]of EFF){const v=r.be?.[k];if(!v)continue;const s=seen[k]??=[],n=1+s.filter(x=>x<=v).length;if(s.length&&n<=3)r.aw.push([k,n]);s.push(v);
-  const y=r.d.slice(0,4),z=seen[y+k]??=[];if(z.length>=3&&v<Math.min(...z)&&!(s.length>1&&n===1))r.yr.push(k);z.push(v)}}return runs}
+function awards(runs){const seen={};for(const r of runs){r.aw=[];r.yr=[];for(const[k,d]of EFF){const v=r.be?.[k];if(!v)continue;const s=seen[k]??=[],n=1+s.filter(x=>x<=v).length;if(s.length&&n<=3)r.aw.push([k,n]);s.push(v);
+  const y=r.d.slice(0,4),z=seen[y+k]??=[];const m=1+z.filter(x=>x<=v).length;/* best, 2nd or 3rd of the year, unless an all-time place already says as much */if(z.length>=(d>=15?1:3)&&m<=3&&(m===1?!(s.length>1&&n===1):n>3))r.yr.push([k,m]);z.push(v)}}return runs}
 const kind=t=>/Running/.test(t)?'Run':/Strength|Core|Cross|Interval|Elliptical|Stair|Rowing|Pilates|Gymnastics/.test(t)?'Gym':/Walk|Hiking/.test(t)?'Walk':/Cycling/.test(t)?'Ride':'Other';
 const same=(a,b)=>a.tr&&b.tr&&Math.abs(a.km/b.km-1)<.05&&mean(a.tr.map((p,i)=>Math.hypot(p[0]-b.tr[i][0],p[1]-b.tr[i][1])))<Math.max(70,a.km*12);
 /* Race fitness as VDOT (Daniels and Gilbert): the oxygen cost of a pace, and the share of maximum a runner can hold for a given time in minutes */
@@ -591,7 +592,7 @@ function openMap(buf){
  return{name:String(h.name),o:h.o,names:h.names,x,y,nm,kind,at,bb,n:N}}
 const gunzip=async b=>new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 /* From a run's own metres to the map's units, and back */
-const toMap=o=>{const k=Math.cos(smap.o[0]*RAD)/Math.cos(o[0]*RAD),s=shift(o,smap.o);return{k,x:s.x,y:s.y}};
+const toMap=(o,S=smap)=>{const k=Math.cos(S.o[0]*RAD)/Math.cos(o[0]*RAD),s=shift(o,S.o);return{k,x:s.x,y:s.y}};
 /* City maps. maps lists them all with the area each covers; smap is the only one opened, to keep memory low on a phone. stN: segment id -> street name. */
 const hit=T=>{if(!T?.o)return;const la=T.o[0]+(T.y?.[0]||0)/110540,lo=T.o[1]+(T.x?.[0]||0)/111320/Math.cos(T.o[0]*RAD);return maps.find(({box:b})=>lo>=b[0]&&la>=b[1]&&lo<=b[2]&&la<=b[3])},onMap=T=>!!smap&&hit(T)?.id===smap.id;
 let mapQ=Promise.resolve();const loadMap=m=>mapQ=mapQ.then(async()=>{if(smap?.id===m.id)return true;let b=await kv('map:'+m.id)||m.buf;if(!b)return false;smap=null;try{const z=new Uint8Array(b,0,2);if(z[0]===31&&z[1]===139)b=await gunzip(new Blob([b]));smap=openMap(b);smap.id=m.id;return true}catch{return false}});
@@ -608,37 +609,81 @@ function street(s){const m=toMap(s.o),c={};for(let k=1;k<s.x.length-1;k++){const
 function track(r){const g=geo[r.a];if(!g)return r.tr?{x:r.tr.map(p=>p[0]),y:r.tr.map(p=>p[1]),q:r.tr.map(p=>p[2]),n:r.tr.length,L:r.km}:null;const T=ungeo(g),w=5,s=[];for(let i=0;i<T.n;i++){const a=Math.max(0,i-w),b=Math.min(T.n-1,i+w);s.push((T.t[b]-T.t[a])/(b-a))}const m=med(s);T.q=s.map(v=>v<m*.965?2:v>m*1.035?0:1);return T}
 /* v: {x,y,k} centre in metres and pixels per metre. o: main tracks [{x,y,q?}], under: faint tracks, dots: stops */
 function fitView(T,w,h){let a=1/0,b=1/0,c=-1/0,d=-1/0;for(let i=0;i<T.x.length;i++){a=Math.min(a,T.x[i]);c=Math.max(c,T.x[i]);b=Math.min(b,T.y[i]);d=Math.max(d,T.y[i])}return{x:(a+c)/2,y:(b+d)/2,k:Math.min((w-36)/Math.max(60,c-a),(h-36)/Math.max(60,d-b))}}
+/* Streets, water and parks for one area, as a list of small drawing steps so a phone can spread them over frames. X and Y turn a run's metres into pixels, k is pixels per metre, box is the area in metres. names() finds the best spot for each street or park name. */
+function ground(g,S,o,X,Y,k,box,V,max=600){
+ const m=toMap(o,S),mx=x=>X((x*2-m.x)/m.k),my=y=>Y(y*2-m.y),p=8/k,x0=((box[0]-p)*m.k+m.x)/2,x1=((box[2]+p)*m.k+m.x)/2,y0=(box[1]-p+m.y)/2,y1=(box[3]+p+m.y)/2,by=[[],[],[],[],[],[],[],[],[]],B=S.bb,on=[1,1,1,1,1,k>.02,k>.06,1,1],tiny=.4/k;
+ for(let i=0,q=0;i<S.n;i++,q+=4)if(B[q]<=x1&&B[q+2]>=x0&&B[q+1]<=y1&&B[q+3]>=y0&&on[S.kind[i]]&&(B[q+2]-B[q]>tiny||B[q+3]-B[q+1]>tiny))by[S.kind[i]].push(i);
+ /* leaves out points closer than half a pixel */
+ const gap=(.25/k)**2,line=i=>{const a=S.at[i],b=S.at[i+1]-1;let x=S.x[a],y=S.y[a];g.moveTo(mx(x),my(y));for(let j=a+1;j<=b;j++){const u=S.x[j],w=S.y[j];if(j<b&&(u-x)*(u-x)+(w-y)*(w-y)<gap)continue;x=u;y=w;g.lineTo(mx(x),my(y))}},steps=[],add=(n,f)=>{f.n=n;steps.push(f)};
+ /* Islands (8) wind the other way from the water around them, so they stay dry and keep their parks */
+ const wet=by[0].concat(by[8]);for(const[L,col]of[[by[1],V('park')],[wet,V('water')]])if(L.length)add(L.length*3,()=>{g.beginPath();L.forEach(line);g.fillStyle=col;g.fill('nonzero')});
+ const z=clamp(k/.08,.35,2.4),st=(n,wd,name,dash)=>{const col=V(name);for(let i=0;i<by[n].length;i+=max)add(Math.min(max,by[n].length-i)*(dash?2:1),()=>{g.beginPath();for(let j=i,e=Math.min(by[n].length,i+max);j<e;j++)line(by[n][j]);g.setLineDash(dash||[]);g.lineWidth=wd;g.strokeStyle=col;g.stroke();g.setLineDash([])})};
+ st(7,1.2*z,'water');st(5,Math.max(1,3*z),'road');st(6,Math.max(.8,.9*z),'path',[3,3]);st(4,Math.max(1.2,3.6*z),'road');st(3,Math.max(1.6,4.6*z),'road2');st(2,Math.max(1.6,3.6*z),'road3');
+ const names=inside=>{const best={};for(const c of[2,3,4,6,1,0,5]){if(c===5&&k<.12)continue;for(const i of by[c]){const n=S.nm[i];if(!n)continue;if(c<2){const W=(B[4*i+2]-B[4*i])*2*k;if(W<70)continue;const q=[mx((B[4*i]+B[4*i+2])/2),my((B[4*i+1]+B[4*i+3])/2),0,W,c];if(!best[n]||W>best[n][3])best[n]=q;continue}
+  for(let j=S.at[i],e=S.at[i+1]-1;j<e;j++){const dx=(S.x[j+1]-S.x[j])*2*k,dy=(S.y[j+1]-S.y[j])*2*k,L=Math.hypot(dx,dy);if(L<34)continue;const cx=(mx(S.x[j])+mx(S.x[j+1]))/2,cy=(my(S.y[j])+my(S.y[j+1]))/2;if(!inside(cx,cy))continue;const f=L+(c===3?60:c===2?20:c===4?40:0);if(!best[n]||f>best[n][3])best[n]=[cx,cy,Math.atan2(-dy,dx),f,c]}}}return best};
+ return{steps,names}}
+const MF='"Avenir Next",system-ui,sans-serif',tw={},wide=(g,t,font)=>tw[font+t]??=(g.font=font,g.measureText(t).width);
+/* The run itself, its stops and the names, on top of the streets. labels: [name number, [x, y, angle, weight, kind]]. Returns the names that fitted. */
+function overlay(g,T,o,X,Y,w,h,V,labels){
+ const poly=(t,n0=0,n1=t.x.length-1)=>{g.beginPath();g.moveTo(X(t.x[n0]),Y(t.y[n0]));for(let i=n0+1;i<=n1;i++)g.lineTo(X(t.x[i]),Y(t.y[i]))},C={};for(const n of['bg','slow','core','hit','ink','land','mute','waterink','parkink'])C[n]=V(n);
+ if(o.under?.length){g.strokeStyle=C.mute;g.lineWidth=2;g.globalAlpha=.22;for(const u of o.under){poly(u);g.stroke()}g.globalAlpha=1}
+ poly(T);g.strokeStyle=C.bg;g.lineWidth=8.5;g.stroke();if(T.q){let i=0;while(i<T.x.length-1){let j=i+1;while(j<T.x.length-1&&T.q[j]===T.q[i+1])j++;poly(T,i,j);g.strokeStyle=C[['slow','core','hit'][T.q[i+1]]];g.lineWidth=4.5;g.stroke();i=j}}else{g.strokeStyle=C.hit;g.lineWidth=5;g.stroke()}
+ /* on the big map, names may run off the edge, so they slide in and out instead of popping */
+ const boxes=[],out=o.big?90:0;g.textBaseline='middle';g.textAlign='center';const text=(t,x,y,a,col,font,must)=>{const W=wide(g,t,font)+8,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),bw=(W*c+16*s)/2,bh=(W*s+16*c)/2,b=[x-bw,y-bh,x+bw,y+bh];if(!must&&(b[0]<-out||b[2]>w+out||b[1]<-out||b[3]>h+out||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])))return false;boxes.push(b);g.font=font;g.save();g.translate(x,y);g.rotate(a>Math.PI/2?a-Math.PI:a<-Math.PI/2?a+Math.PI:a);g.strokeStyle=C.land;g.lineWidth=3.5;g.strokeText(t,0,0);g.fillStyle=C[col];g.fillText(t,0,0);g.restore();return true};
+ const dot=(x,y,r,f,s)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=C[f];g.fill();g.lineWidth=3;g.strokeStyle=C[s];g.stroke()},sx=X(T.x[0]),sy=Y(T.y[0]);
+ for(const[d]of o.stops||[]){const i=Math.min(T.x.length-1,Math.round(d/T.L*(T.x.length-1)));dot(X(T.x[i]),Y(T.y[i]),4.5,'ink','bg')}
+ dot(sx,sy,6,'bg','ink');text('Start',sx+(sx>w-60?-30:30),sy,0,'ink','600 14px '+MF,true);
+ const S=o.S||smap,used=[];for(const L of labels){if(used.length>=(o.big?26:12))break;const b=L[1];if(text(S.names[L[0]],b[0],b[1],b[2],b[4]===0?'waterink':b[4]===1?'parkink':'mute',(b[4]===3||b[4]===2?'600 ':'')+'12.5px '+MF))used.push(L)}
+ return used}
 function drawMap(c,T,o={}){
  const w=c.clientWidth,h=c.clientHeight;if(!w||!h||!T)return;const dp=Math.min(3,devicePixelRatio||1);if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}const g=c.getContext('2d'),cs=getComputedStyle(document.documentElement),V=n=>cs.getPropertyValue('--'+n).trim(),v=o.v||fitView(T,w,h),X=x=>w/2+(x-v.x)*v.k,Y=y=>h/2-(y-v.y)*v.k;g.setTransform(dp,0,0,dp,0,0);g.lineJoin=g.lineCap='round';g.fillStyle=V('land');g.fillRect(0,0,w,h);
- let labels=[];if(onMap(T)){
-  const m=toMap(T.o),mx=x=>X((x*2-m.x)/m.k),my=y=>Y(y*2-m.y),x0=((v.x-w/2/v.k)*m.k+m.x)/2,x1=((v.x+w/2/v.k)*m.k+m.x)/2,y0=(v.y-h/2/v.k+m.y)/2,y1=(v.y+h/2/v.k+m.y)/2,S=smap,by=[[],[],[],[],[],[],[],[],[]];
-  for(let i=0;i<S.n;i++){const q=4*i;if(S.bb[q]<=x1&&S.bb[q+2]>=x0&&S.bb[q+1]<=y1&&S.bb[q+3]>=y0)by[S.kind[i]].push(i)}
-  const line=i=>{const a=S.at[i],b=S.at[i+1];g.moveTo(mx(S.x[a]),my(S.y[a]));for(let j=a+1;j<b;j++)g.lineTo(mx(S.x[j]),my(S.y[j]))};
-  /* Islands (8) wind the other way from the water around them, so they stay dry and keep their parks */
-  by[0].push(...by[8]);for(const[k,col]of[[1,'park'],[0,'water']]){g.beginPath();by[k].forEach(line);g.fillStyle=V(col);g.fill('nonzero')}
-  const z=clamp(v.k/.08,.35,2.4),st=(k,wd,col,dash)=>{if(!by[k].length)return;g.beginPath();by[k].forEach(line);g.setLineDash(dash||[]);g.lineWidth=wd;g.strokeStyle=V(col);g.stroke();g.setLineDash([])};
-  st(7,1.2*z,'water');if(v.k>.02)st(5,Math.max(1,3*z),'road');if(v.k>.06)st(6,Math.max(.8,.9*z),'path',[3,3]);st(4,Math.max(1.2,3.6*z),'road');st(3,Math.max(1.6,4.6*z),'road2');st(2,Math.max(1.6,3.6*z),'road3');
-  const best={};for(const k of[2,3,4,6,1,0,5]){if(k===5&&v.k<.12)continue;for(const i of by[k]){const n=S.nm[i];if(!n)continue;const a=S.at[i],b=S.at[i+1];if(k<2){const W=(S.bb[4*i+2]-S.bb[4*i])*2*v.k;if(W<70)continue;const p=[mx((S.bb[4*i]+S.bb[4*i+2])/2),my((S.bb[4*i+1]+S.bb[4*i+3])/2),0,W,k];if(!best[n]||W>best[n][3])best[n]=p;continue}for(let j=a;j<b-1;j++){const ax=mx(S.x[j]),ay=my(S.y[j]),bx=mx(S.x[j+1]),bY=my(S.y[j+1]),L=Math.hypot(bx-ax,bY-ay),cx=(ax+bx)/2,cy=(ay+bY)/2;if(L<34||cx<30||cx>w-30||cy<14||cy>h-26)continue;const f=L+(k===3?60:k===2?20:k===4?40:0);if(!best[n]||f>best[n][3])best[n]=[cx,cy,Math.atan2(bY-ay,bx-ax),f,k]}}}
-  labels=Object.entries(best).sort((a,b)=>b[1][3]-a[1][3])}
- const poly=(t,n0=0,n1=t.x.length-1)=>{g.beginPath();g.moveTo(X(t.x[n0]),Y(t.y[n0]));for(let i=n0+1;i<=n1;i++)g.lineTo(X(t.x[i]),Y(t.y[i]))};
- if(o.under?.length){g.strokeStyle=V('mute');g.lineWidth=2;g.globalAlpha=.22;for(const u of o.under){poly(u);g.stroke()}g.globalAlpha=1}
- poly(T);g.strokeStyle=V('bg');g.lineWidth=8.5;g.stroke();if(T.q){let i=0;while(i<T.x.length-1){let j=i+1;while(j<T.x.length-1&&T.q[j]===T.q[i+1])j++;poly(T,i,j);g.strokeStyle=V(['slow','core','hit'][T.q[i+1]]);g.lineWidth=4.5;g.stroke();i=j}}else{g.strokeStyle=V('hit');g.lineWidth=5;g.stroke()}
- const boxes=[];g.textBaseline='middle';const text=(t,x,y,a,col,font,must)=>{g.font=font;const W=g.measureText(t).width+8,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),bw=(W*c+16*s)/2,bh=(W*s+16*c)/2,b=[x-bw,y-bh,x+bw,y+bh];if(!must&&(b[0]<0||b[2]>w||b[1]<0||b[3]>h||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])))return false;boxes.push(b);g.save();g.translate(x,y);g.rotate(a>Math.PI/2?a-Math.PI:a<-Math.PI/2?a+Math.PI:a);g.textAlign='center';g.strokeStyle=V('land');g.lineWidth=3.5;g.strokeText(t,0,0);g.fillStyle=V(col);g.fillText(t,0,0);g.restore();return true};
- const F='"Avenir Next",system-ui,sans-serif',dot=(x,y,r,f,s)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=V(f);g.fill();g.lineWidth=3;g.strokeStyle=V(s);g.stroke()},sx=X(T.x[0]),sy=Y(T.y[0]);
- for(const[d]of o.stops||[]){const i=Math.min(T.x.length-1,Math.round(d/T.L*(T.x.length-1)));dot(X(T.x[i]),Y(T.y[i]),4.5,'ink','bg')}
- dot(sx,sy,6,'bg','ink');text('Start',sx+(sx>w-60?-30:30),sy,0,'ink','600 14px '+F,true);
- let n=0;for(const[i,b]of labels){if(n>=(o.big?26:12))break;if(text(smap.names[i],b[0],b[1],b[2],b[4]===0?'waterink':b[4]===1?'parkink':'mute',(b[4]===3||b[4]===2?'600 ':'')+'12.5px '+F))n++}
+ let labels=[];if(onMap(T)){const G=ground(g,smap,T.o,X,Y,v.k,[v.x-w/2/v.k,v.y-h/2/v.k,v.x+w/2/v.k,v.y+h/2/v.k],V,1e9);for(const q of G.steps)q();labels=Object.entries(G.names((x,y)=>x>=30&&x<=w-30&&y>=14&&y<=h-26)).sort((a,b)=>b[1][3]-a[1][3])}
+ overlay(g,T,o,X,Y,w,h,V,labels);
  return v}
 /* Earlier runs nearby, drawn faintly so a route has some context even without a street map */
 function nearby(r){const g=geo[r.a];if(!g||hit(g))return[];const o=[];for(const x of runs.slice().reverse()){const q=geo[x.a];if(!q||x===r||Math.abs(q.o[0]-g.o[0])>.15||Math.abs(q.o[1]-g.o[1])>.15)continue;const T=ungeo(q),s=shift(q.o,g.o);for(let i=0;i<T.n;i++){T.x[i]=T.x[i]*s.k+s.x;T.y[i]+=s.y}o.push(T);if(o.length>=150)break}return o}
 const mapNote=T=>hit(T)?'Map data © OpenStreetMap contributors, Overture Maps.':!T?.o?'':mapBusy?'City maps are still loading…':'There is no street map for this area yet. The faint lines are your other runs nearby.';
-/* Full-screen map: drag, pinch, scroll or use the buttons */
-let big=null;function bigMap(T,o,t){big={T,o:{...o,big:1},v:null};$('bmh').textContent=t;$('bm').showModal();const c=$('bmc');big.v=fitView(T,c.clientWidth,c.clientHeight);$('bmn').textContent=mapNote(T);withMap(T,()=>{if(big?.T===T){big.sv=null;bigDraw()}})}
-let bigQ=0,bigT=0;const bigDraw=()=>{if(!bigQ)bigQ=requestAnimationFrame(()=>{bigQ=0;if(!big)return;const c=$('bmc'),full=()=>{if(!big)return;drawMap(c,big.T,{...big.o,v:big.v});const s=big.s||=document.createElement('canvas');s.width=c.width;s.height=c.height;s.getContext('2d').drawImage(c,0,0);big.sv={...big.v}};clearTimeout(bigT);
- /* While moving, slide and stretch the last picture; draw the streets again once it settles */
- if(!big.sv){full();return}const g=c.getContext('2d'),f=big.v.k/big.sv.k,d=c.width/c.clientWidth;g.setTransform(1,0,0,1,0,0);g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--land');g.fillRect(0,0,c.width,c.height);g.drawImage(big.s,c.width/2*(1-f)+(big.sv.x-big.v.x)*big.v.k*d,c.height/2*(1-f)-(big.sv.y-big.v.y)*big.v.k*d,c.width*f,c.height*f);bigT=setTimeout(full,120)})},zoomAt=(f,x,y)=>{const c=$('bmc'),v=big.v,k=clamp(v.k*f,.004,3);const a=(x-c.clientWidth/2),b=(c.clientHeight/2-y);v.x+=a/v.k-a/k;v.y+=b/v.k-b/k;v.k=k;bigDraw()};
-{const c=$('bmc'),P=new Map,xy=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,xy(e))};c.onpointerup=c.onpointercancel=e=>P.delete(e.pointerId);c.onpointermove=e=>{if(!P.has(e.pointerId)||!big)return;const q=xy(e),p=P.get(e.pointerId);if(P.size===1){big.v.x-=(q[0]-p[0])/big.v.k;big.v.y+=(q[1]-p[1])/big.v.k;bigDraw()}else{const o=[...P].find(z=>z[0]!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(q[0]-o[0],q[1]-o[1]);if(d0>5)zoomAt(d1/d0,(q[0]+o[0])/2,(q[1]+o[1])/2)}P.set(e.pointerId,q)};c.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.002),...xy(e))},{passive:false});
- $('bmi').onclick=()=>zoomAt(1.5,c.clientWidth/2,c.clientHeight/2);$('bmo').onclick=()=>zoomAt(1/1.5,c.clientWidth/2,c.clientHeight/2);$('bmx').onclick=()=>$('bm').close();$('bm').addEventListener('close',()=>{big=null;P.clear()})}
+/* Full-screen map: drag, pinch, scroll or use the buttons. The streets are kept as square pictures, 256 points wide, at zoom steps of 1.4x. Every frame lays out the ones in view, so moving never waits for streets. New ones are drawn a few at a time, first what you see, then what is around it, and a zoomed-out set sits underneath to cover any gap. */
+let big=null,bigQ=0;const TILE=256,lvK=l=>.1*Math.pow(2,l/2),lvOf=k=>Math.round(2*Math.log2(k/.1));
+const bigDraw=()=>{if(!bigQ&&big)bigQ=requestAnimationFrame(()=>{bigQ=0;if(big)bigFrame()})};
+const dropTiles=()=>{if(!big)return;for(const t of[...big.t.values(),...big.pool.map(c=>({c}))])t.c.width=t.c.height=0;big.t.clear();big.pool=[];big.job=null;big.lab=[]};
+function bigMap(T,o,t){
+ dropTiles();const cs=getComputedStyle(document.documentElement),C={};big={T,o:{...o,big:1},v:null,S:onMap(T)?smap:null,t:new Map,pool:[],job:null,lab:[],n:0,max:3000,V:n=>C[n]??=cs.getPropertyValue('--'+n).trim()};$('bmh').textContent=t;$('bm').showModal();const c=$('bmc'),me=big;big.v=fitView(T,c.clientWidth,c.clientHeight);$('bmn').textContent=mapNote(T);
+ withMap(T,()=>{if(big!==me)return;const S=onMap(T)?smap:null;if(S!==big.S){dropTiles();big.S=S}big.n=0;bigDraw()})}
+/* One square picture: l is the zoom step, i and j count squares east and south */
+function newTile(l,i,j){
+ const B=big,dp=Math.min(3,devicePixelRatio||1),n=Math.round(TILE*dp),k=lvK(l),s=TILE/k,c=B.pool.pop()||document.createElement('canvas');if(c.width!==n+2)c.width=c.height=n+2;const g=c.getContext('2d'),X=x=>(x-i*s)*k,Y=y=>(-y-j*s)*k;g.setTransform(1,0,0,1,0,0);g.fillStyle=B.V('land');g.fillRect(0,0,n+2,n+2);g.setTransform(n/TILE,0,0,n/TILE,1,1);g.lineJoin=g.lineCap='round';
+ const t={c,l,i,j,k,s,n,names:[],ok:false,seen:B.n},box=[i*s,-(j+1)*s,(i+1)*s,-j*s];let steps=[];
+ if(B.S){let G;steps=[()=>{G=ground(g,B.S,B.T.o,X,Y,k,box,B.V);steps.push(...G.steps,()=>{t.names=Object.entries(G.names((x,y)=>x>=0&&x<TILE&&y>=0&&y<TILE)).map(([m,b])=>[m,[i*s+b[0]/k,-j*s-b[1]/k,b[2],b[3],b[4]]]).filter(([,b])=>b[0]>=box[0]&&b[0]<box[2]&&b[1]>box[1]&&b[1]<=box[3])})}]}
+ return{t,steps,at:0}}
+function bigFrame(){
+ const B=big,c=$('bmc'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const dp=Math.min(3,devicePixelRatio||1),v=B.v,first=!B.n++;if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
+ const L=lvOf(v.k),key=(l,i,j)=>l+'_'+i+'_'+j,area=(l,pad)=>{const s=TILE/lvK(l),a=(w/2+pad)/v.k,b=(h/2+pad)/v.k,o=[];for(let j=Math.floor((-v.y-b)/s);j<=Math.floor((-v.y+b)/s);j++)for(let i=Math.floor((v.x-a)/s);i<=Math.floor((v.x+a)/s);i++)o.push([l,i,j]);return o.sort((p,q)=>Math.hypot((p[1]+.5)*s-v.x,(p[2]+.5)*s+v.y)-Math.hypot((q[1]+.5)*s-v.x,(q[2]+.5)*s+v.y))};
+ let more=false;if(B.S){
+  const see=area(L,0),base=area(Math.floor((L-4)/4)*4,w*.5),want=[...base.slice(0,4),...see,...base.slice(4),...(L>-5?area(-6,0):[]),...area(L,200),...area(L-2,0),...area(L+1,0),...area(L-1,0)],cap=Math.max(40,Math.floor(75e6/(TILE*dp+2)**2/4)),need=new Set;for(const q of want){if(need.size>=cap)break;need.add(key(...q))}
+  for(const q of need){const t=B.t.get(q);if(t)t.seen=B.n}
+  /* a square nobody needs any more is dropped halfway */
+  if(B.job&&!need.has(key(B.job.t.l,B.job.t.i,B.job.t.j))){B.pool.push(B.job.t.c);B.job=null}
+  /* how much to draw this frame: counted in streets, because a browser may paint them later than we ask. It adjusts to how fast frames arrive. */
+  const t0=performance.now(),room=first?90:8,gap=t0-(B.last||0);B.last=t0;if(gap<200)B.max=clamp(B.max*(gap>34?.75:1.15),1500,B.down?4000:6000);let left=first?4e4:B.max;
+  for(const q of need){if(B.t.has(q))continue;if(performance.now()-t0>=room||left<=0){more=true;break}
+   if(!B.job||key(B.job.t.l,B.job.t.i,B.job.t.j)!==q){if(B.job)B.pool.push(B.job.t.c);
+    if(!B.pool.length&&B.t.size>=cap){let o=null;for(const[k,t]of B.t)if(!need.has(k)&&(!o||t.seen<o[1].seen))o=[k,t];if(o){B.t.delete(o[0]);B.pool.push(o[1].c)}}
+    B.job=newTile(...q.split('_').map(Number))}
+   const J=B.job;while(J.at<J.steps.length&&performance.now()-t0<room&&left>0){const f=J.steps[J.at++];f();left-=(f.n||0)+60}if(J.at<J.steps.length){more=true;break}J.t.ok=true;B.t.set(q,J.t);B.job=null}
+ }
+ const g=c.getContext('2d'),X=x=>w/2+(x-v.x)*v.k,Y=y=>h/2-(y-v.y)*v.k;g.setTransform(1,0,0,1,0,0);g.fillStyle=B.V('land');g.fillRect(0,0,c.width,c.height);let lab=[];
+ if(B.S){const put=t=>{const q=v.k/t.k,z=t.s*v.k,x=X(t.i*t.s),y=Y(-t.j*t.s);if(x>w||y>h||x+z<0||y+z<0)return false;g.drawImage(t.c,x*dp-q,y*dp-q,(t.n+2)*q*dp*TILE/t.n,(t.n+2)*q*dp*TILE/t.n);return true},see=area(L,0),gaps=see.filter(q=>!B.t.has(key(...q))),miss=gaps.length,s0=TILE/lvK(L);
+  /* older squares from other zoom steps fill only the gaps */
+  if(miss)for(const t of[...B.t.values()].filter(t=>t.l!==L&&(t.l<L||t.l-L<4)&&gaps.some(q=>t.i*t.s<(q[1]+1)*s0&&(t.i+1)*t.s>q[1]*s0&&t.j*t.s<(q[2]+1)*s0&&(t.j+1)*t.s>q[2]*s0)).sort((a,b)=>Math.abs(b.l-L)-Math.abs(a.l-L)))put(t);
+  const now=[];for(const q of see){const t=B.t.get(key(...q));if(t){put(t);now.push(...t.names)}}B.miss=miss;
+  /* names already showing stay where they are while they fit */
+  const have=new Set(now.map(x=>x[0])),old=B.lab.filter(x=>miss||have.has(x[0])),seen=new Set(old.map(x=>x[0]));now.sort((a,b)=>b[1][3]-a[1][3]);for(const x of now)if(!seen.has(x[0])){seen.add(x[0]);old.push(x)}
+  lab=old.map(x=>[x[0],[X(x[1][0]),Y(x[1][1]),...x[1].slice(2)],x]).filter(x=>x[1][0]>-90&&x[1][0]<w+90&&x[1][1]>-60&&x[1][1]<h+60)}
+ g.setTransform(dp,0,0,dp,0,0);g.lineJoin=g.lineCap='round';B.lab=overlay(g,B.T,{...B.o,S:B.S},X,Y,w,h,B.V,lab).map(x=>x[2]);if(more)bigDraw()}
+const zoomAt=(f,x,y)=>{const c=$('bmc'),v=big.v,k=clamp(v.k*f,.004,3);const a=(x-c.clientWidth/2),b=(c.clientHeight/2-y);v.x+=a/v.k-a/k;v.y+=b/v.k-b/k;v.k=k;bigDraw()};
+{const c=$('bmc'),P=new Map,xy=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,xy(e));if(big)big.down=1};c.onpointerup=c.onpointercancel=e=>{P.delete(e.pointerId);if(big)big.down=P.size};c.onpointermove=e=>{if(!P.has(e.pointerId)||!big)return;const q=xy(e),p=P.get(e.pointerId);if(P.size===1){big.v.x-=(q[0]-p[0])/big.v.k;big.v.y+=(q[1]-p[1])/big.v.k;bigDraw()}else{const o=[...P].find(z=>z[0]!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(q[0]-o[0],q[1]-o[1]);if(d0>5)zoomAt(d1/d0,(q[0]+o[0])/2,(q[1]+o[1])/2)}P.set(e.pointerId,q)};c.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.002),...xy(e))},{passive:false});
+ $('bmi').onclick=()=>zoomAt(1.5,c.clientWidth/2,c.clientHeight/2);$('bmo').onclick=()=>zoomAt(1/1.5,c.clientWidth/2,c.clientHeight/2);$('bmx').onclick=()=>$('bm').close();$('bm').addEventListener('close',()=>{if($('bm').open)return;dropTiles();big=null;P.clear()})}
 /* Common routes and segments */
 const segT=s=>({x:s.x,y:s.y,o:s.o,L:s.km}),runBy=a=>runs.find(r=>r.a===a),pf=(sec,km)=>`${cl(sec/(km/U()))} /${set.unit}`;
 function rows(t,i){if(t==='r')return R.routes[i].a.map(a=>{const r=runBy(a);return[r,r.min*60,r.min*60/r.km]});const s=R.segs[i];return s.hits.map(([a,v])=>[runBy(a),v,v/s.km]).sort((x,y)=>x[0].a-y[0].a)}
@@ -660,7 +705,7 @@ let fit=[];
 function fitDraw(){const s=$('fit'),w=s.clientWidth,h=210,a=fit.slice(-90);if(!w||a.length<2)return;const hi=Math.max(1,...a.map(x=>Math.max(x.c,x.a)))*1.1,X=i=>w*i/(a.length-1),Y=v=>h-24-(h-34)*v/hi,L=k=>'M'+a.map((x,i)=>X(i).toFixed(1)+' '+Y(x[k]).toFixed(1)).join('L');
  s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.innerHTML=`<line x1="0" x2="${w}" y1="${h-24}" y2="${h-24}" style="stroke:var(--soft)"/><path d="${L('c')}V${h-24}H0Z" style="fill:var(--deep);opacity:.12"/><path d="${L('a')}" style="fill:none;stroke:var(--core);stroke-width:2"/><path d="${L('c')}" style="fill:none;stroke:var(--deep);stroke-width:3"/><text x="0" y="${h-4}">${dt(a[0].d,MD)}</text><text x="${w}" y="${h-4}" text-anchor="end">${dt(a.at(-1).d,MD)}</text><g id="fc"></g>`;
  s.onpointermove=s.onpointerdown=e=>{const i=clamp(Math.round((e.clientX-s.getBoundingClientRect().left)/w*(a.length-1)),0,a.length-1),x=a[i],r=X(i)>w/2;$('fc').innerHTML=`<line x1="${X(i)}" x2="${X(i)}" y1="0" y2="${h-24}" style="stroke:var(--mute)"/><text x="${X(i)+(r?-8:8)}" y="16" ${r?'text-anchor="end"':''} style="fill:var(--ink)">${dt(x.d,MD)}: fitness ${f(x.c)}, fatigue ${f(x.a)}</text>`}}
-const nth=n=>['PR','2nd best','3rd best'][n-1],medals=(r,m=99)=>{const Y=r.d.slice(0,4),yb=r.yr||[],a=[...(r.aw||[]).filter(x=>x[1]===1),...yb.map(k=>[k,0]),...(r.aw||[]).filter(x=>x[1]>1&&!yb.includes(x[0])).sort((x,y)=>x[1]-y[1])];return a.slice(0,m).map(([k,n])=>`<span class="md md${n||'y'}">${k} ${n?nth(n):Y+' best'}</span>`).join('')+(a.length>m?`<span class="md">+${a.length-m} more</span>`:'')};
+const nth=n=>['PR','2nd best','3rd best'][n-1],medals=(r,m=99)=>{const Y=r.d.slice(0,4),yv=r.yr||[],yk=yv.map(x=>x[0]),a=[...(r.aw||[]).filter(x=>x[1]===1),...yv.map(([k,m])=>[k,0,m]).sort((x,y)=>x[2]-y[2]||0),...(r.aw||[]).filter(x=>x[1]>1&&!yk.includes(x[0])).sort((x,y)=>x[1]-y[1])];return a.slice(0,m).map(([k,n,z])=>`<span class="md md${n||(z===1?'y':'g')}">${k} ${n?nth(n):z===1?Y+' best':`${ord(z)} best of ${Y}`}</span>`).join('')+(a.length>m?`<span class="md">+${a.length-m} more</span>`:'')};
 /* Weekly goals. The goal is one number, and progress counts toward it. set.goal and set.gym are the low end of the range, which makes a week solid. The high end is where the warning starts. */
 const aimKm=()=>clamp(set.aim??Math.round((set.goal+set.goalHi)/2/U())*U(),set.goal,Math.max(set.goal,set.goalHi)),aimGym=()=>clamp(set.gymAim??set.gym,set.gym,Math.max(set.gym,set.gymHi));
 const wkGoal=(gym,v)=>{const lo=gym?set.gym:set.goal,hi=gym?set.gymHi:set.goalHi,aim=gym?aimGym():aimKm(),e=gym?0:.05*U(),n=x=>gym?`${x} session${x===1?'':'s'}`:dist(x),w=x=>gym?`${x}`:dist(x,0),over=v>hi+e;
@@ -689,7 +734,7 @@ function drawFit(){const sel=days.length-1,d=days[sel];
  const va=days.slice(0,sel+1).filter(y=>y.vo2!=null),vn=va.at(-1),vo=va.findLast(y=>y.d<=addDay(d.d,-28)),h1=avg(d.hs,0,6),h0=avg(d.hs,28,41),r1=avg('rhr',0,6),r0=avg('rhr',28,41);
  $('status').innerHTML=[['Training fitness',f(x.c),dc==null?'No comparison yet':Math.abs(dc)<3?'Steady over four weeks':`${dc>0?'Up':'Down'} ${Math.abs(dc).toFixed(0)}% over four weeks`],['Cardio fitness (VO2 max)',f(vn?.vo2,1),ch(vn?.vo2,vo?.vo2,'',1,true)],['Resting heart rate, 7 days',r1==null?'–':f(r1)+' bpm',ch(r1,r0,' bpm',0,false)],[`${d.hs==='hd'?'Daytime':'Overnight'} HRV, 7 days`,h1==null?'–':f(h1)+' ms',ch(h1,h0,' ms',0,true)],...(()=>{const g=(a,b)=>{const v=days.slice(Math.max(0,sel-b),Math.max(0,sel-a+1)).flatMap(y=>y.w).map(w=>w.hrr).filter(Boolean);return v.length>=3?mean(v):null},n=g(0,27),o=g(28,55);return n==null?[]:[['Heart rate recovery, 4 weeks',f(n)+' bpm',o==null?'No comparison yet':ch(n,o,' bpm',0,true).replace('over four weeks','on the four weeks before')]]})(),['Load ratio',f(d.ratio,2),d.ratio==null?'Needs 28 days of data':d.ratio>1.3?'This week is much harder than normal':d.ratio>1.1?'This week is harder than normal':d.ratio<.8?'This week is much easier than normal':d.ratio<.9?'This week is easier than normal':'This week is about normal']].map(y=>`<div class="sig" ${tap(STAT.find(q=>y[0].startsWith(q[0]))?.[1])}><span>${y[0]}</span><b class="n">${y[1]}</b><small>${y[2]}</small></div>`).join('');fitDraw();}
 function drawHome(){
- const H=feats(sel);$('hls').innerHTML=H.slice(0,6).map(x=>hlRow(x)).join('')||'<p class="cap">Nothing unusual this day. New bests, unusual lows, PRs and goals show up here.</p>';
+ const H=[...feats(sel),...(sel&&sel===days.length-1?feats(sel-1).filter(x=>x.run!=null).map(x=>({...x,s:`${days[sel].d===today?'Yesterday':dt(days[sel-1].d)}: ${x.s}`})):[])].sort((a,b)=>b.w-a.w);$('hls').innerHTML=H.slice(0,6).map(x=>hlRow(x)).join('')||'<p class="cap">Nothing unusual this day. New bests, unusual lows, PRs and goals show up here.</p>';
  const d=days[sel],r=d.rec,past=days.slice(Math.max(0,sel-30),sel);
  const T=r==null?null:r>=67?[1.2,2]:r>=34?[.6,1.2]:[0,.6],ex=d.ex,SC=2.5;
  const bc=d.bc;$('bcw').hidden=!bc?.lv;$('bc').innerHTML=bcRow(d);
@@ -713,7 +758,7 @@ THIS RUN
 ${line(r)}
 ${r.sp?`Splits per ${u} (fraction of a ${u}, pace, avg HR): ${mvSp(r,u).map(s=>`${s[0]} ${cl(s[1]/s[0])}${s[2]?' HR '+s[2]:''}`).join('; ')}`:'No splits recorded.'}
 Minutes in heart rate zones 1 to 5 (tenths of max ${set.mx} from 50%): ${z.join(', ')}
-Records set or neared: ${(r.aw||[]).map(a=>`${a[0]} ${nth(a[1])} (${cl(r.be[a[0]])})`).join(', ')||'none'}
+Records set or neared: ${(r.aw||[]).map(a=>`${a[0]} ${nth(a[1])} (${cl(r.be[a[0]])})`)+(r.yr||[]).map(([k,m])=>`; ${k} ${m===1?'best':ord(m)+' best'} of ${r.d.slice(0,4)}`).join('')||'none'}
 Same route before: ${mates(r).slice(-5).map(x=>`${x.d} ${cl(x.min*60)}${x.avg?' HR '+x.avg:''}`).join('; ')||'none found'}
 
 EARLIER RUNS, newest first
