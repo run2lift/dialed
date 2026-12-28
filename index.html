@@ -1173,7 +1173,7 @@ const dkey=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.g
 async function addApp(docs,gpx,lost=''){
  const g=readApp(docs,gpx);if(!g.days.length||!g.used)throw Error('There were no Health readings in it. Check the preset in Health Auto Export.');
  /* A reading that began just before midnight can add a sliver of the day before, and the start of a night belongs to the day after. Leave such days out, or they would look loaded. */
- const yd=addDay(dkey(new Date),-1),full=d=>d.w.length>0||d.hr.filter(x=>x!=null).length>2;if(g.days.some(full)){while(g.days.length>1&&g.days[0].d<yd&&!full(g.days[0])&&g.days.length<=4)g.days=g.days.slice(1);while(g.days.length>1&&!full(g.days.at(-1))&&g.days.at(-1).steps==null&&g.days.at(-1).rhr==null)g.days=g.days.slice(0,-1)}
+ const yd=addDay(dkey(new Date),-1),full=d=>d.w.length>0||d.hr.filter(x=>x!=null).length>2;if(g.days.some(full)){while(g.days.length>1&&!full(g.days[0])&&(g.days[0].d<yd||g.days[0].rhr==null&&!(g.days[0].steps>=200))&&g.days.length<=4)g.days=g.days.slice(1);while(g.days.length>1&&!full(g.days.at(-1))&&g.days.at(-1).steps==null&&g.days.at(-1).rhr==null)g.days=g.days.slice(0,-1)}
  const was=own?upTo():null;if(!own){runs=[];hist={};geo={};segs=[];days=[];set.seenTo='0'}const last=days.at(-1)?.d,first=g.days[0].d,span=(Date.parse(dkey(new Date))-Date.parse(first))/864e5,quick=span<=3,
   /* a quick load starts at midnight, so it can hold only the end of the first night. If that night isn't in Dialed yet, the next load goes back further. */
   s0=g.days[0].sl,slp=x=>x?x.deep+x.rem+x.core+x.un:0,half=quick&&s0?.a&&slp(days.find(d=>d.d===first)?.sl)<slp(s0)-1&&Math.abs(s0.a-new Date(first+'T00:00').getTime())<27e5,reach=!was||first<=was||span>=5;
