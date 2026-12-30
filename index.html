@@ -1142,7 +1142,7 @@ function drawCheck(box){
  ${bad.length?`<h3>Checks that stood out</h3>${bad.slice(-8).reverse().map(([x,i])=>drRow(dt(x.d),x.bc.S.filter(q=>q.l).map(q=>`${q.n} ${q.v}`).join(', '),BC[x.bc.lv],null,`data-day="${i}" data-to="home" role="button" tabindex="0"`)).join('')}`:''}
  <p class="cap" style="margin-top:22px">This compares each night with your previous 28. It can't tell you what is wrong or rule illness out, and it hasn't been clinically tested. If you feel unwell, go by how you feel. Get medical help for symptoms that worry you, such as chest pain or trouble breathing.</p>`}
 /* One workout that isn't a run. Gym sessions are compared with the same kind, or with every gym session until there are three with the same tag. */
-const TAGS=['Full body','Upper','Legs','Push','Pull'],gymAll=()=>days.flatMap((d,i)=>d.w.map((w,j)=>({d,w,i,j}))).filter(x=>kind(x.w.t)==='Gym'),wName=t=>esc(t.replace('Traditional ','').replace('Functional ',''));
+const TAGS=['Full body','Upper','Legs','Push','Pull'],gymAll=()=>days.flatMap((d,i)=>d.w.map((w,j)=>({d,w,i,j}))).filter(x=>kind(x.w.t)==='Gym');
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
 function drawSession(box,v){
  const[i,j]=v.split(':').map(Number),d=days[i],w=d?.w[j];if(!w){box.innerHTML='<p>This session is no longer here.</p>';return}
